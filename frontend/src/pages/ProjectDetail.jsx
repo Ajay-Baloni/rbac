@@ -2,8 +2,21 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
-
-const STATUS_LABEL = { TODO: "To do", IN_PROGRESS: "In progress", DONE: "Done" };
+import Spinner from "../components/Spinner";
+import { StatusBadge, PriorityBadge } from "../components/status";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TasksIcon } from "../components/icons";
 
 export default function ProjectDetail() {
   const { id } = useParams();
@@ -95,87 +108,127 @@ export default function ProjectDetail() {
     }
   }
 
-  if (loading) return <div className="page-loading">Loading...</div>;
-  if (error) return <p className="form-error">{error}</p>;
+  if (loading) return <Spinner />;
+  if (error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
   if (!project) return null;
 
   return (
     <div>
-      <Link to="/projects" className="back-link">
+      <Link
+        to="/projects"
+        className="mb-3 inline-block text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
         &larr; All projects
       </Link>
 
-      <div className="page-header">
+      <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h1>{project.name}</h1>
-          <p className="card-meta">Manager: {project.manager.name}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
+          <p className="text-sm text-muted-foreground">Manager: {project.manager.name}</p>
         </div>
         {canManage && (
-          <div className="button-row">
-            <button onClick={() => setShowForm((v) => !v)}>
+          <div className="flex shrink-0 gap-2">
+            <Button variant={showForm ? "outline" : "default"} onClick={() => setShowForm((v) => !v)}>
               {showForm ? "Cancel" : "New task"}
-            </button>
-            <button className="danger" onClick={handleDeleteProject}>
+            </Button>
+            <Button variant="outline" className="text-destructive hover:text-destructive" onClick={handleDeleteProject}>
               Delete project
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
-      {project.description && <p>{project.description}</p>}
+      {project.description && (
+        <p className="mb-6 text-sm text-muted-foreground">{project.description}</p>
+      )}
 
       {showForm && (
-        <form className="inline-card" onSubmit={handleCreateTask}>
-          {formError && <p className="form-error">{formError}</p>}
-          <label>
-            Title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-          </label>
-          <label>
-            Description
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <label>
-            Assignee
-            <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} required>
-              <option value="">Select a person</option>
-              {assignees.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.role})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Priority
-            <select value={priority} onChange={(e) => setPriority(e.target.value)}>
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-            </select>
-          </label>
-          <button type="submit" disabled={submitting}>
+        <form onSubmit={handleCreateTask} className="mb-6 max-w-md rounded-lg border bg-card p-5">
+          {formError && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
+          <div className="mb-4 grid gap-2">
+            <Label htmlFor="title">Title</Label>
+            <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </div>
+          <div className="mb-4 grid gap-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div className="mb-4 grid gap-2">
+            <Label>Assignee</Label>
+            <Select value={assigneeId} onValueChange={setAssigneeId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a person" />
+              </SelectTrigger>
+              <SelectContent>
+                {assignees.map((a) => (
+                  <SelectItem key={a.id} value={String(a.id)}>
+                    {a.name} ({a.role})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="mb-4 grid gap-2">
+            <Label>Priority</Label>
+            <Select value={priority} onValueChange={setPriority}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="LOW">Low</SelectItem>
+                <SelectItem value="MEDIUM">Medium</SelectItem>
+                <SelectItem value="HIGH">High</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button type="submit" disabled={submitting}>
             {submitting ? "Creating..." : "Create task"}
-          </button>
+          </Button>
         </form>
       )}
 
-      <h2>Tasks</h2>
-      {tasks.length === 0 && <p className="empty-hint">No tasks in this project yet.</p>}
-      <div className="card-grid">
-        {tasks.map((t) => (
-          <Link key={t.id} to={`/tasks/${t.id}`} className="card">
-            <h3>{t.title}</h3>
-            <p className="card-meta">Assignee: {t.assignee.name}</p>
-            <p className="card-meta">
-              <span className={`status-pill status-${t.status.toLowerCase()}`}>
-                {STATUS_LABEL[t.status]}
-              </span>{" "}
-              &middot; {t.priority}
-            </p>
-          </Link>
-        ))}
-      </div>
+      <h2 className="mb-3 text-lg font-semibold">Tasks</h2>
+      {tasks.length === 0 && <p className="text-sm text-muted-foreground">No tasks in this project yet.</p>}
+      {tasks.length > 0 && (
+        <div className="divide-y rounded-lg border bg-card">
+          {tasks.map((t) => (
+            <Link
+              key={t.id}
+              to={`/tasks/${t.id}`}
+              className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <TasksIcon />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{t.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    Assignee: {t.assignee.name}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <PriorityBadge priority={t.priority} />
+                <StatusBadge status={t.status} />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

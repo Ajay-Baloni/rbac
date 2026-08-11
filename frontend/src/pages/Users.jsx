@@ -1,6 +1,25 @@
 import { useEffect, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "../components/Spinner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default function Users() {
   const { user: currentUser } = useAuth();
@@ -50,52 +69,75 @@ export default function Users() {
     }
   }
 
-  if (loading) return <div className="page-loading">Loading...</div>;
-  if (error) return <p className="form-error">{error}</p>;
+  if (loading) return <Spinner />;
+  if (error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
 
   return (
     <div>
-      <h1>Users</h1>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Users</h1>
+      <div className="rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {users.map((u) => (
-              <tr key={u.id}>
-                <td>{u.name}</td>
-                <td>{u.email}</td>
-                <td>
-                  <select
+              <TableRow key={u.id}>
+                <TableCell className="font-medium">{u.name}</TableCell>
+                <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                <TableCell>
+                  <Select
                     value={u.role}
                     disabled={u.id === currentUser.id || savingId === u.id}
-                    onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                    onValueChange={(role) => handleRoleChange(u.id, role)}
                   >
-                    <option value="ADMIN">Admin</option>
-                    <option value="MANAGER">Manager</option>
-                    <option value="USER">User</option>
-                  </select>
-                </td>
-                <td>{u.isActive ? "Active" : "Inactive"}</td>
-                <td>
-                  <button
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ADMIN">Admin</SelectItem>
+                      <SelectItem value="MANAGER">Manager</SelectItem>
+                      <SelectItem value="USER">User</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant="outline"
+                    className={
+                      u.isActive
+                        ? "border-transparent bg-success/15 text-success"
+                        : "border-transparent bg-muted text-muted-foreground"
+                    }
+                  >
+                    {u.isActive ? "Active" : "Inactive"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={u.id === currentUser.id || savingId === u.id}
                     onClick={() => handleStatusToggle(u.id, !u.isActive)}
                   >
                     {u.isActive ? "Deactivate" : "Activate"}
-                  </button>
-                </td>
-              </tr>
+                  </Button>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

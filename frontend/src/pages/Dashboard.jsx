@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "../components/Spinner";
+import StatusBreakdown from "../components/StatusBreakdown";
+import ProjectBarChart from "../components/ProjectBarChart";
+import { RoleBadge } from "../components/status";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -38,8 +43,13 @@ export default function Dashboard() {
     };
   }, []);
 
-  if (loading) return <div className="page-loading">Loading...</div>;
-  if (error) return <p className="form-error">{error}</p>;
+  if (loading) return <Spinner />;
+  if (error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
 
   const statusCounts = tasks.reduce(
     (acc, task) => {
@@ -49,37 +59,44 @@ export default function Dashboard() {
     { TODO: 0, IN_PROGRESS: 0, DONE: 0 }
   );
 
+  const stats = [
+    { label: user.role === "USER" ? "Projects you're on" : "Projects", value: projects.length },
+    { label: "To do", value: statusCounts.TODO },
+    { label: "In progress", value: statusCounts.IN_PROGRESS },
+    { label: "Done", value: statusCounts.DONE },
+  ];
+
   return (
     <div>
-      <h1>Welcome, {user.name}</h1>
-      <p className="subtitle">
-        You are signed in as <span className="badge">{user.role}</span>
+      <h1 className="text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1>
+      <p className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
+        You are signed in as <RoleBadge role={user.role} />
       </p>
 
-      <div className="stat-grid">
-        <div className="stat-card">
-          <span className="stat-value">{projects.length}</span>
-          <span className="stat-label">
-            {user.role === "USER" ? "Projects you're on" : "Projects"}
-          </span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-value">{statusCounts.TODO}</span>
-          <span className="stat-label">To do</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-value">{statusCounts.IN_PROGRESS}</span>
-          <span className="stat-label">In progress</span>
-        </div>
-        <div className="stat-card">
-          <span className="stat-value">{statusCounts.DONE}</span>
-          <span className="stat-label">Done</span>
-        </div>
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-lg border border-l-4 border-l-primary bg-card p-4">
+            <span className="block font-mono text-2xl font-medium">{s.value}</span>
+            <span className="text-sm text-muted-foreground">{s.label}</span>
+          </div>
+        ))}
       </div>
 
-      <div className="dashboard-links">
-        <Link to="/projects">View projects &rarr;</Link>
-        <Link to="/tasks">{user.role === "USER" ? "View my tasks" : "View tasks"} &rarr;</Link>
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <StatusBreakdown counts={statusCounts} />
+        <ProjectBarChart
+          projects={projects}
+          title={user.role === "USER" ? "Your tasks by project" : "Tasks by project"}
+        />
+      </div>
+
+      <div className="flex gap-6 text-sm font-medium">
+        <Link to="/projects" className="text-primary hover:underline">
+          View projects &rarr;
+        </Link>
+        <Link to="/tasks" className="text-primary hover:underline">
+          {user.role === "USER" ? "View my tasks" : "View tasks"} &rarr;
+        </Link>
       </div>
     </div>
   );

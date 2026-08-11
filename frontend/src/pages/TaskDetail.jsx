@@ -2,6 +2,19 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "../components/Spinner";
+import { PriorityBadge } from "../components/status";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function TaskDetail() {
   const { id } = useParams();
@@ -41,8 +54,7 @@ export default function TaskDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function handleStatusChange(e) {
-    const status = e.target.value;
+  async function handleStatusChange(status) {
     setSavingStatus(true);
     try {
       const res = await axiosClient.patch(`/tasks/${id}`, { status });
@@ -79,70 +91,109 @@ export default function TaskDetail() {
     }
   }
 
-  if (loading) return <div className="page-loading">Loading...</div>;
-  if (error) return <p className="form-error">{error}</p>;
+  if (loading) return <Spinner />;
+  if (error)
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
   if (!task) return null;
 
   return (
     <div>
-      <Link to={`/projects/${task.projectId}`} className="back-link">
+      <Link
+        to={`/projects/${task.projectId}`}
+        className="mb-3 inline-block text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
         &larr; {task.project?.name || "Project"}
       </Link>
 
-      <div className="page-header">
-        <h1>{task.title}</h1>
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1>
         {canManage && (
-          <button className="danger" onClick={handleDeleteTask}>
+          <Button
+            variant="outline"
+            className="shrink-0 text-destructive hover:text-destructive"
+            onClick={handleDeleteTask}
+          >
             Delete task
-          </button>
+          </Button>
         )}
       </div>
 
-      {task.description && <p>{task.description}</p>}
+      {task.description && <p className="mb-6 text-sm text-muted-foreground">{task.description}</p>}
 
-      <div className="task-meta-grid">
+      <div className="mb-8 grid grid-cols-1 gap-6 rounded-lg border bg-card p-5 sm:grid-cols-3">
         <div>
-          <span className="card-meta">Assignee</span>
-          <p>{task.assignee.name}</p>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Assignee
+          </span>
+          <div className="mt-1.5 flex items-center gap-2">
+            <Avatar className="size-6">
+              <AvatarFallback className="text-[10px]">
+                {task.assignee.name
+                  .split(" ")
+                  .map((p) => p[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <span className="text-sm">{task.assignee.name}</span>
+          </div>
         </div>
         <div>
-          <span className="card-meta">Priority</span>
-          <p>{task.priority}</p>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Priority
+          </span>
+          <div className="mt-1.5">
+            <PriorityBadge priority={task.priority} />
+          </div>
         </div>
         <div>
-          <span className="card-meta">Status</span>
-          <select value={task.status} onChange={handleStatusChange} disabled={savingStatus}>
-            <option value="TODO">To do</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="DONE">Done</option>
-          </select>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Status
+          </span>
+          <div className="mt-1.5">
+            <Select value={task.status} onValueChange={handleStatusChange} disabled={savingStatus}>
+              <SelectTrigger className="w-full sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TODO">To do</SelectItem>
+                <SelectItem value="IN_PROGRESS">In progress</SelectItem>
+                <SelectItem value="DONE">Done</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
-      <h2>Comments</h2>
-      <div className="comment-list">
-        {comments.length === 0 && <p className="empty-hint">No comments yet.</p>}
+      <h2 className="mb-3 text-lg font-semibold">Comments</h2>
+      <div className="mb-4 flex flex-col gap-3">
+        {comments.length === 0 && <p className="text-sm text-muted-foreground">No comments yet.</p>}
         {comments.map((c) => (
-          <div key={c.id} className="comment">
-            <p className="comment-meta">
-              <strong>{c.author.name}</strong> &middot;{" "}
+          <div key={c.id} className="rounded-lg border bg-card p-3.5">
+            <p className="mb-1 font-mono text-xs text-muted-foreground">
+              <strong className="font-medium text-foreground">{c.author.name}</strong> &middot;{" "}
               {new Date(c.createdAt).toLocaleString()}
             </p>
-            <p>{c.body}</p>
+            <p className="text-sm">{c.body}</p>
           </div>
         ))}
       </div>
 
-      <form className="comment-form" onSubmit={handleAddComment}>
-        <textarea
+      <form onSubmit={handleAddComment} className="flex max-w-lg flex-col gap-2">
+        <Textarea
           placeholder="Add a comment..."
           value={commentBody}
           onChange={(e) => setCommentBody(e.target.value)}
           required
         />
-        <button type="submit" disabled={commentSubmitting}>
+        <Button type="submit" disabled={commentSubmitting} className="self-start">
           {commentSubmitting ? "Posting..." : "Post comment"}
-        </button>
+        </Button>
       </form>
     </div>
   );

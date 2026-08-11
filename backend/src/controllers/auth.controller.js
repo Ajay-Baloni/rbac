@@ -61,6 +61,26 @@ export const login = asyncHandler(async (req, res) => {
   res.json({ user: toPublicUser(user) });
 });
 
+// Demo-scope simplification: this app has no email/SMS provider wired up, so
+// there is no way to prove ownership of the email via a mailed token. Instead
+// the account holder resets the password directly from the email + new
+// password, behind the same rate limiter as login. This is not the pattern
+// to use with a real user base — a production build needs a mailed, expiring
+// reset token instead.
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, newPassword } = req.body;
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !user.isActive) {
+    throw new ApiError(404, "No active account found with that email");
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+
+  res.json({ message: "Password updated. You can now sign in." });
+});
+
 export const logout = asyncHandler(async (req, res) => {
   res.clearCookie(AUTH_COOKIE_NAME, { path: "/" });
   res.status(204).send();

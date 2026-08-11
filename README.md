@@ -5,6 +5,7 @@ A full-stack Task & Project Management app built to demonstrate Role-Based Acces
 ## Tech Stack
 
 - **Frontend**: Vite + React, React Router, Axios (each page makes its own API calls — no centralized API layer, no data-fetching library)
+- **UI**: Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix primitives) for every component — sidebar, forms, tables, dialogs, badges. Light/dark theme via shadcn's own token system with a persisted toggle.
 - **Backend**: Node.js + Express, layered into routes / controllers / middleware / validators
 - **Database**: PostgreSQL (Neon), accessed via Prisma ORM
 - **Auth**: JWT stored in an httpOnly cookie, bcrypt password hashing
@@ -31,7 +32,7 @@ All of the above is enforced **server-side** (Express middleware + per-resource 
 ```
 rbac/
   backend/
-    prisma/            # schema.prisma, migrations, seed.js
+    prisma/            # schema.prisma, migrations (roles are seeded by a migration, not a script)
     src/
       config/          # Prisma client
       middleware/       # auth, role, validation, error handling
@@ -43,10 +44,13 @@ rbac/
   frontend/
     src/
       api/axiosClient.js  # shared axios instance only (baseURL + credentials)
-      context/AuthContext.jsx
-      components/           # ProtectedRoute, RoleRoute, Navbar, Layout
+      context/AuthContext.jsx, ThemeContext.jsx
+      components/ui/          # shadcn components (button, input, table, sidebar, ...)
+      components/           # ProtectedRoute, RoleRoute, AppSidebar, Layout, Spinner, charts, status badges
       pages/                   # each page owns its own axios calls
 ```
+
+Frontend components are wired through the shadcn CLI (`components.json`, `@/` import alias). To add another shadcn component: `cd frontend && npx shadcn@latest add <name>`.
 
 ## Setup
 
@@ -56,8 +60,7 @@ rbac/
 cd backend
 npm install
 cp .env.example .env   # fill in DATABASE_URL (Neon) and JWT_SECRET
-npx prisma migrate dev --name init
-npm run seed
+npx prisma migrate dev   # also creates the ADMIN/MANAGER/USER role rows
 npm run dev             # http://localhost:4000
 ```
 
@@ -71,21 +74,20 @@ npm run dev             # http://localhost:5173
 
 `frontend/.env` already points `VITE_API_URL` at `http://localhost:4000/api`; change it if your backend runs elsewhere.
 
-## Demo Accounts
+## First Admin Account
 
-Seeded by `npm run seed` (password is the same for all three):
+There's no seed script and no demo accounts — new signups via the Register page always start as `USER` (no self-service privilege escalation). That means the very first account has nobody to promote it to Admin from the UI, so bootstrap one manually after registering:
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@example.com | Password123! |
-| Manager | manager@example.com | Password123! |
-| User | user@example.com | Password123! |
+```bash
+cd backend
+npx prisma studio
+```
 
-New signups via the Register page always start as `USER` — no self-service privilege escalation. Promote an account to Manager/Admin from the Users page while logged in as Admin.
+Open the `User` table, find your account, and set its `roleId` to the `Role` row where `name = "ADMIN"` (roles are created automatically by the migrations — see Setup above). From then on, use that Admin account's Users page to promote everyone else normally.
 
 ## API Overview
 
-- `POST /api/auth/register` / `login` / `logout`, `GET /api/auth/me`
+- `POST /api/auth/register` / `login` / `logout` / `reset-password`, `GET /api/auth/me`
 - `GET /api/users` (Admin), `GET /api/users/assignable` (Admin/Manager), `PATCH /api/users/:id/role`, `PATCH /api/users/:id/status`
 - `GET/POST /api/projects`, `PATCH/DELETE /api/projects/:id`
 - `GET/POST /api/tasks`, `PATCH/DELETE /api/tasks/:id`
@@ -100,3 +102,4 @@ Every list endpoint scopes results by the caller's role/ownership server-side; m
 - `helmet` for standard security headers; rate limiting on the login endpoint.
 - All mutating requests validated with zod before hitting a controller.
 - Prisma parameterizes all queries — no raw SQL string interpolation.
+- **Password reset is a demo-scope simplification**: there's no email provider wired up, so `/api/auth/reset-password` takes email + new password directly (behind the login rate limiter) instead of mailing an expiring token. This is not the pattern to use with real users — a production build needs a mailed, single-use reset token so only the mailbox owner can complete the reset.

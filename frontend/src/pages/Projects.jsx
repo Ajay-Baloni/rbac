@@ -2,6 +2,20 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "../components/Spinner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ProjectsIcon } from "../components/icons";
 
 export default function Projects() {
   const { user } = useAuth();
@@ -73,62 +87,100 @@ export default function Projects() {
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Projects</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+          <p className="text-sm text-muted-foreground">
+            {user.role === "USER" ? "Projects you have a task in." : "All projects you can see."}
+          </p>
+        </div>
         {canCreate && (
-          <button onClick={() => setShowForm((v) => !v)}>
+          <Button variant={showForm ? "outline" : "default"} onClick={() => setShowForm((v) => !v)}>
             {showForm ? "Cancel" : "New project"}
-          </button>
+          </Button>
         )}
       </div>
 
       {showForm && (
-        <form className="inline-card" onSubmit={handleCreate}>
-          {formError && <p className="form-error">{formError}</p>}
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label>
-            Description
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          {user.role === "ADMIN" && (
-            <label>
-              Manager
-              <select value={managerId} onChange={(e) => setManagerId(e.target.value)} required>
-                <option value="">Select a manager</option>
-                {managers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.email})
-                  </option>
-                ))}
-              </select>
-            </label>
+        <form onSubmit={handleCreate} className="mb-6 max-w-md rounded-lg border bg-card p-5">
+          {formError && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
           )}
-          <button type="submit" disabled={submitting}>
+          <div className="mb-4 grid gap-2">
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          </div>
+          <div className="mb-4 grid gap-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          {user.role === "ADMIN" && (
+            <div className="mb-4 grid gap-2">
+              <Label>Manager</Label>
+              <Select value={managerId} onValueChange={setManagerId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a manager" />
+                </SelectTrigger>
+                <SelectContent>
+                  {managers.map((m) => (
+                    <SelectItem key={m.id} value={String(m.id)}>
+                      {m.name} ({m.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <Button type="submit" disabled={submitting}>
             {submitting ? "Creating..." : "Create project"}
-          </button>
+          </Button>
         </form>
       )}
 
-      {loading && <div className="page-loading">Loading...</div>}
-      {error && <p className="form-error">{error}</p>}
-
-      {!loading && !error && projects.length === 0 && (
-        <p className="empty-hint">No projects to show yet.</p>
+      {loading && <Spinner />}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="card-grid">
-        {projects.map((p) => (
-          <Link key={p.id} to={`/projects/${p.id}`} className="card">
-            <h3>{p.name}</h3>
-            {p.description && <p className="card-desc">{p.description}</p>}
-            <p className="card-meta">Manager: {p.manager.name}</p>
-            <p className="card-meta">{p.taskCount ?? 0} task(s)</p>
-          </Link>
-        ))}
-      </div>
+      {!loading && !error && projects.length === 0 && (
+        <p className="text-sm text-muted-foreground">No projects to show yet.</p>
+      )}
+
+      {!loading && !error && projects.length > 0 && (
+        <div className="divide-y rounded-lg border bg-card">
+          {projects.map((p) => (
+            <Link
+              key={p.id}
+              to={`/projects/${p.id}`}
+              className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <ProjectsIcon />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{p.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    Manager: {p.manager.name}
+                    {p.description ? ` · ${p.description}` : ""}
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                {p.taskCount ?? 0} task{p.taskCount === 1 ? "" : "s"}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
