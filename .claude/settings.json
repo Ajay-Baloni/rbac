@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm -v)",
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(npm create *)",
+      "Bash(rm -f App.css assets/hero.png assets/react.svg)",
+      "Bash(mkdir -p api context components pages)",
+      "Bash(node -e \"console.log\\(require\\('crypto'\\).randomBytes\\(48\\).toString\\('hex'\\)\\)\")",
+      "Bash(node prisma/seed.js)",
+      "Bash(nohup node server.js)",
+      "Bash(disown)",
+      "Bash(curl -s http://localhost:4000/api/health)",
+      "Read(//tmp/**)",
+      "Bash(rm -f cookies_admin.txt cookies_manager.txt cookies_user.txt)",
+      "Bash(curl -s -c cookies_admin.txt -X POST http://localhost:4000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@example.com\",\"password\":\"Password123!\"}')",
+      "Bash(curl -s -c cookies_manager.txt -X POST http://localhost:4000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"manager@example.com\",\"password\":\"Password123!\"}')",
+      "Bash(curl -s -c cookies_user.txt -X POST http://localhost:4000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"user@example.com\",\"password\":\"Password123!\"}')",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" -b cookies_user.txt -X POST http://localhost:4000/api/projects -H \"Content-Type: application/json\" -d '{\"name\":\"Should fail\"}')",
+      "Bash(curl -s -b cookies_manager.txt -X POST http://localhost:4000/api/projects -H \"Content-Type: application/json\" -d '{\"name\":\"Manager Project\",\"description\":\"created by manager\"}')",
+      "Bash(curl -s -b cookies_user.txt http://localhost:4000/api/projects)",
+      "Bash(curl -s -b cookies_user.txt http://localhost:4000/api/tasks)",
+      "Bash(tail -30 /tmp/rbac-backend.log)",
+      "Bash(curl -s -w \"\\\\nHTTP %{http_code}\\\\n\" -b cookies_manager.txt -X POST http://localhost:4000/api/projects -H \"Content-Type: application/json\" -d '{\"name\":\"Manager Project\",\"description\":\"created by manager\"}')",
+      "Bash(curl -s -w \"\\\\nHTTP %{http_code}\\\\n\" -b cookies_manager.txt -X POST http://localhost:4000/api/tasks -H \"Content-Type: application/json\" -d '{\"title\":\"Set up hosting\",\"projectId\":2,\"assigneeId\":3,\"priority\":\"MEDIUM\"}')",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" -b cookies_manager.txt -X POST http://localhost:4000/api/tasks -H \"Content-Type: application/json\" -d '{\"title\":\"x\",\"projectId\":999,\"assigneeId\":3}')",
+      "Bash(curl -s -w \"\\\\nHTTP %{http_code}\\\\n\" -b cookies_admin.txt -X POST http://localhost:4000/api/projects -H \"Content-Type: application/json\" -d '{\"name\":\"Admin-assigned Project\",\"managerId\":2}')",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:4000/api/projects)",
+      "Bash(nohup npm run dev)"
+    ]
+  }
+}
